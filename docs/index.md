@@ -3,4 +3,7 @@ layout: default
 title: "Bienvenue sur le site de l'association Jeux Vaux"
 ---
 
-Ce site est indisponible
+Ce site est maintenant indisponible !
+
+
+
