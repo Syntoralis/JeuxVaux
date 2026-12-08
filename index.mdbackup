@@ -650,34 +650,32 @@
           <div class="row">
             <div class="col">
               <div class="card">
-                <h2 id="le-jeu--un-lien-entre-les-générations">Le jeu : un lien entre les générations</h2>
+                ## Le jeu : un lien entre les générations
 
-<p>Dans notre association, le jeu est bien plus qu’un simple divertissement : c’est un véritable moment de partage, de rires et de convivialité entre petits et grands.</p>
+Dans notre association, le jeu est bien plus qu’un simple divertissement : c’est un véritable moment de partage, de rires et de convivialité entre petits et grands.
 
-<p>Que l’on ait 2 ou 99 ans, chacun trouve sa place autour des tables de jeux pour vivre des instants uniques dans une ambiance chaleureuse et pleine de bonne humeur.</p>
+Que l’on ait 2 ou 99 ans, chacun trouve sa place autour des tables de jeux pour vivre des instants uniques dans une ambiance chaleureuse et pleine de bonne humeur.
 
-<p>Jeux de société, défis amusants, animations ludiques, jeux coopératifs ou compétitifs… il y en a pour tous les goûts !</p>
+Jeux de société, défis amusants, animations ludiques, jeux coopératifs ou compétitifs… il y en a pour tous les goûts !
 
-<ul>
-  <li>Les enfants découvrent de nouveaux univers.</li>
-  <li>Les adultes retrouvent leur âme d’enfant.</li>
-  <li>Les séniors partagent leur expérience avec enthousiasme.</li>
-</ul>
+- Les enfants découvrent de nouveaux univers.
+- Les adultes retrouvent leur âme d’enfant.
+- Les séniors partagent leur expérience avec enthousiasme.
 
-<p>Chaque rencontre devient une occasion de créer du lien, d’échanger et de s’amuser ensemble.</p>
+Chaque rencontre devient une occasion de créer du lien, d’échanger et de s’amuser ensemble.
 
-<h2 id="découvrez-jeux-vaux-en-vidéo">Découvrez Jeux Vaux en vidéo</h2>
+## Découvrez Jeux Vaux en vidéo
 
-<video class="association-video" controls="" controlsList="nodownload" disablepictureinpicture="" preload="metadata" oncontextmenu="return false;">
-	<source src="/JeuxVaux/video/2026-2027JeuxVauxDiaporama.mp4" type="video/mp4" />
+<video class="association-video" controls controlsList="nodownload" disablepictureinpicture preload="metadata" oncontextmenu="return false;">
+	<source src="/JeuxVaux/video/2026-2027JeuxVauxDiaporama.mp4" type="video/mp4">
 	Votre navigateur ne prend pas en charge la lecture vidéo.
 </video>
 
-<h2 id="nos-jeux">Nos Jeux</h2>
+## Nos Jeux
 
 <div id="games-carousel" aria-live="polite">Chargement des jeux…</div>
 
-<h2 id="prochains-événements">Prochains événements</h2>
+## Prochains événements
 
 <ul class="planning-legend">
 	<li><button type="button" class="planning-legend-button" data-category="animation" aria-pressed="false"><span class="planning-legend-swatch"></span>Animation de l'association</button></li>
@@ -689,37 +687,35 @@
 
 <div id="planning-list" class="planning-container" aria-live="polite">Chargement du planning…</div>
 
-<h2 id="liens-utiles">Liens utiles</h2>
+## Liens utiles
 
-<ul>
-  <li><a href="/JeuxVaux/assets/pdf/Bulletin%20Adh%C3%A9sion%202026-2027.pdf" target="_blank" rel="noopener noreferrer" aria-label="Télécharger le bulletin d’adhésion 2026-2027 (ouvre un fichier PDF)">Télécharger le bulletin d’adhésion 2026-2027 (PDF, ouvre dans un nouvel onglet)</a></li>
-  <li><a href="/JeuxVaux/assets/pdf/Reglement%20Int%C3%A9rieur%20Saison%202026%202027.pdf" target="_blank" rel="noopener noreferrer" aria-label="Télécharger le règlement intérieur 2026-2027 (ouvre un fichier PDF)">Télécharger le règlement intérieur 2026-2027 (PDF, ouvre dans un nouvel onglet)</a></li>
-  <li><a href="https://www.monetico-online-asso.com/jeux-vaux/achats">Boutique Pay Asso</a></li>
-  <li><a href="https://www.facebook.com/groups/1741403396511568">Rejoindre notre groupe Facebook</a></li>
-  <li><a href="https://chat.whatsapp.com/IFxrcqlIYEa2NAyiBITckK">Rejoindre notre groupe WhatsApp</a></li>
-</ul>
+ - <a href="/JeuxVaux/assets/pdf/Bulletin%20Adh%C3%A9sion%202026-2027.pdf" target="_blank" rel="noopener noreferrer" aria-label="Télécharger le bulletin d’adhésion 2026-2027 (ouvre un fichier PDF)">Télécharger le bulletin d’adhésion 2026-2027 (PDF, ouvre dans un nouvel onglet)</a>
+ - <a href="/JeuxVaux/assets/pdf/Reglement%20Int%C3%A9rieur%20Saison%202026%202027.pdf" target="_blank" rel="noopener noreferrer" aria-label="Télécharger le règlement intérieur 2026-2027 (ouvre un fichier PDF)">Télécharger le règlement intérieur 2026-2027 (PDF, ouvre dans un nouvel onglet)</a>
+- [Boutique Pay Asso](https://www.monetico-online-asso.com/jeux-vaux/achats)
+- [Rejoindre notre groupe Facebook](https://www.facebook.com/groups/1741403396511568)
+- [Rejoindre notre groupe WhatsApp](https://chat.whatsapp.com/IFxrcqlIYEa2NAyiBITckK)
 
-<h2 id="nous-contacter">Nous contacter</h2>
+## Nous contacter
 
-<p>Vous pouvez nous écrire directement à l’aide de ce formulaire. L’envoi ouvrira votre logiciel de messagerie avec un e-mail prérempli.</p>
+Vous pouvez nous écrire directement à l’aide de ce formulaire. L’envoi ouvrira votre logiciel de messagerie avec un e-mail prérempli.
 
 <form id="contact-form">
 	<p>
 		<label for="nom">Nom</label>
-		<input type="text" id="nom" name="Nom" autocomplete="name" required="" />
+		<input type="text" id="nom" name="Nom" autocomplete="name" required>
 	</p>
 	<p>
 		<label for="email">Adresse e-mail</label>
-		<input type="email" id="email" name="E-mail" autocomplete="email" required="" />
+		<input type="email" id="email" name="E-mail" autocomplete="email" required>
 	</p>
 	<p>
 		<label for="message">Message</label>
-		<textarea id="message" name="Message" rows="6" required=""></textarea>
+		<textarea id="message" name="Message" rows="6" required></textarea>
 	</p>
 	<button type="submit" class="cta-button">Préparer l’e-mail</button>
 </form>
-<p><br /></p>
-<h2 id="nos-partenaires">Nos Partenaires</h2>
+<br>
+## Nos Partenaires
 
 <div class="partners-grid">
 	<article class="partner-card partner-card--ludipack">
@@ -735,7 +731,7 @@
 				<span class="partner-card-type">Type : Organisation</span>
 			</div>
 			<div class="partner-card-illustration">
-				<img src="https://yt3.googleusercontent.com/Eleup9Sc2sG5166tfe3s0xWDEX_xja-SgThVYQqJqSQQW_peVBNSfJx9XRByJegUeuac_iiaKw=s120-c-k-c0x00ffffff-no-rj" alt="Logo LudiPack" />
+				<img src="https://yt3.googleusercontent.com/Eleup9Sc2sG5166tfe3s0xWDEX_xja-SgThVYQqJqSQQW_peVBNSfJx9XRByJegUeuac_iiaKw=s120-c-k-c0x00ffffff-no-rj" alt="Logo LudiPack">
 			</div>
 			<div class="partner-card-stats">
 				<div><span>ATTAQUE 1</span><strong>Rangement éclair <em>90</em></strong></div>
@@ -766,7 +762,7 @@
 				<span class="partner-card-type">Type : Découverte</span>
 			</div>
 			<div class="partner-card-illustration">
-				<img src="https://www.philibertnet.com/build/assets/logo-Cnv0IsyE.svg" alt="Logo Philibert" />
+				<img src="https://www.philibertnet.com/build/assets/logo-Cnv0IsyE.svg" alt="Logo Philibert">
 			</div>
 			<div class="partner-card-stats">
 				<div><span>ATTAQUE 1</span><strong>Conseil ludique <em>70</em></strong></div>
