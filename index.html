@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="icon" href="https://syntoralis.github.io/JeuxVaux/favicon.ico" type="image/x-icon">
+    <meta name="description" content="Association Jeux Vaux - Site de l'Association Jeux Vaux.">
+    <meta name="keywords" content="Association Jeux Vaux, jeux, Vaux-sur-Seine, club de jeux, activités ludiques">
+    <meta name="author" content="Syntoralis EURL">
+    <meta name="image" property="og:image" content="https://syntoralis.github.io/JeuxVaux/img/logo.png">
+    <meta name="robots" content="index, follow">
+    <link rel="alternate" hreflang="fr" href="https://syntoralis.github.io/JeuxVaux/index.html">
+    <link rel="canonical" href="https://syntoralis.github.io/JeuxVaux/index.html">
+    <!-- Open Graph / Facebook -->
+    <meta property="og:title" content="Association Jeux Vaux">
+    <meta property="og:description" content="Site de l'Association Jeux Vaux.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://syntoralis.github.io/JeuxVaux">
+    <meta property="og:image" content="https://syntoralis.github.io/JeuxVaux/img/logo.png">
+    <meta property="og:locale" content="fr_FR">
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Association Jeux Vaux">
+    <meta name="twitter:description" content="Site de l'Association Jeux Vaux.">
+    <meta name="twitter:image" content="https://syntoralis.github.io/JeuxVaux/img/logo.png">
+    <title>Bienvenue sur le site de l'association Jeux Vaux</title>
+    <link rel="stylesheet" href="/JeuxVaux/assets/css/style.css">
+    <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+
+    mermaid.initialize({
+      startOnLoad: false
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      document.querySelectorAll('code.language-mermaid').forEach(code => {
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = code.textContent;
+
+        code.parentElement.replaceWith(div);
+      });
+
+      await mermaid.run();
+
+      const contactForm = document.getElementById('contact-form');
+      contactForm?.addEventListener('submit', event => {
+        event.preventDefault();
+
+        const formData = new FormData(contactForm);
+        const subject = encodeURIComponent('Message depuis le site Jeux Vaux');
+        const body = encodeURIComponent(
+          `Nom : ${formData.get('Nom')}\nE-mail : ${formData.get('E-mail')}\n\n${formData.get('Message')}`
+        );
+
+        window.location.href = `mailto:asso.jeuxvaux@gmail.com?subject=${subject}&body=${body}`;
+      });
+
+      loadPlanning();
+      loadGamesCarousel();
+
+      document.querySelectorAll('.planning-legend-button').forEach(button => {
+        button.addEventListener('click', () => {
+          const selectedCategory = button.getAttribute('aria-pressed') === 'true'
+            ? null
+            : button.dataset.category;
+
+          document.querySelectorAll('.planning-legend-button').forEach(legendButton => {
+            legendButton.setAttribute(
+              'aria-pressed',
+              String(legendButton === button && selectedCategory !== null)
+            );
+          });
+
+          if (planningEvents) renderPlanning(document.getElementById('planning-list'), planningEvents, selectedCategory);
+        });
+      });
+    });
+
+    let planningEvents = null;
+
+    // La feuille doit être partagée en "Lecteur - Toute personne disposant du lien"
+    const PLANNING_SHEET_ID = '19CdsSGgkJ9fu2IlxOLrYDf0DhIdv2EjmDJybqctSZ1A';
+    const PLANNING_SHEET_GID = '0';
+
+    // La feuille doit être partagée en "Lecteur - Toute personne disposant du lien"
+    const GAMES_SHEET_ID = '1xIgSM78lFBz9GBZ9soAKVOypZ9Amf-O_G_x3FmXK1iM';
+    const GAMES_SHEET_GID = '0';
+
+    // Dossier Drive partagé contenant les images des jeux (partagé "Lecteur - Toute personne disposant du lien")
+    const GAMES_DRIVE_FOLDER_ID = '1LoYKK0p2CBG0cRYHFdIDXsuU0ruTTqN7';
+    // Clé API Google Cloud (Drive API activée), restreinte par référent HTTP à votre domaine
+    const GAMES_DRIVE_API_KEY = 'AIzaSyA3SlgUt1gebuE7DHzaLpnLaqZSC_F6gac';
+
+    // Associe le nom (sans accents/casse) de chaque image png/jpg/webp du dossier Drive à son URL directe
+    async function loadDriveImageMap() {
+      const map = new Map();
+      const url = `https://www.googleapis.com/drive/v3/files?q='${GAMES_DRIVE_FOLDER_ID}'+in+parents+and+trashed=false&fields=files(id,name)&pageSize=1000&key=${GAMES_DRIVE_API_KEY}`;
+
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Réponse réseau invalide');
+
+        const data = await response.json();
+        (data.files ?? [])
+          .filter(file => /\.(png|jpe?g|webp)$/i.test(file.name))
+          .forEach(file => {
+            const key = normalizeFileName(file.name.replace(/\.[^.]+$/, ''));
+            if (!map.has(key)) {
+              map.set(key, `https://lh3.googleusercontent.com/d/${file.id}=w800`);
+            }
+          });
+      } catch (error) {
+        // Le carrousel s'affichera sans images si le dossier Drive est indisponible
+      }
+
+      return map;
+    }
+
+    // Insensible à la casse et aux accents, pour faire correspondre "Nom du Jeu" et nom de fichier
+    function normalizeFileName(text) {
+      return text
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    async function loadPlanning() {
+      const container = document.getElementById('planning-list');
+      if (!container) return;
+
+      const csvUrl = `https://docs.google.com/spreadsheets/d/${PLANNING_SHEET_ID}/export?format=csv&gid=${PLANNING_SHEET_GID}`;
+
+      try {
+        const response = await fetch(csvUrl);
+        if (!response.ok) throw new Error('Réponse réseau invalide');
+
+        const rows = parseCsv(await response.text());
+        if (rows.length < 2) throw new Error('Feuille vide');
+
+        const header = rows[0].map(cell => cell.trim().toLowerCase());
+        const dateIndex = header.indexOf('date');
+        const heureIndex = header.indexOf('heure');
+        const dureeIndex = header.indexOf('durée');
+        const activiteIndex = header.indexOf('activité');
+        const lieuIndex = header.indexOf('lieu');
+        const categorieIndex = header.indexOf('catégorie');
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const events = rows.slice(1)
+          .map(cols => ({
+            date: parseFrenchDate(cols[dateIndex]),
+            heure: cols[heureIndex]?.trim() ?? '',
+            duree: cols[dureeIndex]?.trim() ?? '',
+            activite: cols[activiteIndex]?.trim() ?? '',
+            lieu: cols[lieuIndex]?.trim() ?? '',
+            categorie: cols[categorieIndex]?.trim() ?? ''
+          }))
+          .filter(event => event.date && event.date >= today)
+          .sort((a, b) => a.date - b.date);
+
+        planningEvents = events;
+        renderPlanning(container, events);
+      } catch (error) {
+        container.textContent = 'Le planning est momentanément indisponible.';
+      }
+    }
+
+    function renderPlanning(container, events, selectedCategory = null) {
+      const visibleEvents = selectedCategory
+        ? events.filter(event => getCategoryKey(event.categorie) === selectedCategory)
+        : events;
+
+      if (visibleEvents.length === 0) {
+        container.textContent = 'Aucun événement à venir pour le moment.';
+        return;
+      }
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'planning-months';
+
+      let currentMonthKey = null;
+      let list = null;
+
+      visibleEvents.forEach(event => {
+        const monthKey = `${event.date.getFullYear()}-${event.date.getMonth()}`;
+
+        if (monthKey !== currentMonthKey) {
+          currentMonthKey = monthKey;
+
+          const monthTitle = document.createElement('h3');
+          monthTitle.className = 'planning-month-title';
+          monthTitle.textContent = capitalize(event.date.toLocaleDateString('fr-FR', {
+            month: 'long',
+            year: 'numeric'
+          }));
+          wrapper.appendChild(monthTitle);
+
+          list = document.createElement('ul');
+          list.className = 'planning-events';
+          wrapper.appendChild(list);
+        }
+
+        const item = document.createElement('li');
+        item.className = 'planning-event';
+
+        const categoryClass = getCategoryClass(event.categorie);
+        if (categoryClass) item.classList.add(categoryClass);
+
+        const formattedDate = event.date.toLocaleDateString('fr-FR', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        });
+
+        const dateEl = document.createElement('span');
+        dateEl.className = 'planning-date';
+        dateEl.textContent = event.heure ? `${formattedDate} – ${event.heure}` : formattedDate;
+        item.appendChild(dateEl);
+
+        const activityEl = document.createElement('span');
+        activityEl.className = 'planning-activity';
+        renderTextWithLinks(activityEl, event.activite);
+        item.appendChild(activityEl);
+        item.appendChild(createPlanningSeparator());
+
+        if (event.lieu) {
+          const placeEl = document.createElement('a');
+          placeEl.className = 'planning-place';
+          placeEl.textContent = event.lieu;
+          placeEl.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.lieu)}`;
+          placeEl.target = '_blank';
+          placeEl.rel = 'noopener noreferrer';
+          item.appendChild(placeEl);
+          item.appendChild(createPlanningSeparator());
+        }
+
+        const calendarEl = document.createElement('a');
+        calendarEl.className = 'planning-calendar';
+        calendarEl.textContent = 'Ajouter à mon calendrier';
+        calendarEl.href = buildGoogleCalendarUrl(event);
+        calendarEl.target = '_blank';
+        calendarEl.rel = 'noopener noreferrer';
+        item.appendChild(calendarEl);
+
+        list.appendChild(item);
+      });
+
+      container.replaceChildren(wrapper);
+    }
+
+    async function loadGamesCarousel() {
+      const container = document.getElementById('games-carousel');
+      if (!container) return;
+
+      const csvUrl = `https://docs.google.com/spreadsheets/d/${GAMES_SHEET_ID}/export?format=csv&gid=${GAMES_SHEET_GID}`;
+
+      try {
+        const [response, imageMap] = await Promise.all([
+          fetch(csvUrl),
+          loadDriveImageMap()
+        ]);
+        if (!response.ok) throw new Error('Réponse réseau invalide');
+
+        const rows = parseCsv(await response.text());
+        if (rows.length < 2) throw new Error('Feuille vide');
+
+        const header = rows[0].map(cell => cell.trim().toLowerCase());
+        const nomIndex = header.indexOf('nom du jeu');
+        const ageIndex = header.indexOf('âge');
+        const joueursIndex = header.indexOf('joueurs');
+        const tempsIndex = header.indexOf('temps');
+        const typeIndex = header.indexOf('type de jeu');
+        const principeIndex = header.indexOf('principe');
+        const prixIndex = header.indexOf('prix / distinctions');
+        const interetIndex = header.indexOf("intérêt pour l'association");
+        const dateAchatIndex = header.indexOf('date achat');
+
+        const games = rows.slice(1)
+          .map(cols => {
+            const dateAchat = parseFrenchDate(cols[dateAchatIndex]);
+            const nom = cols[nomIndex]?.trim() ?? '';
+            return {
+              nom,
+              age: cols[ageIndex]?.trim() ?? '',
+              joueurs: cols[joueursIndex]?.trim() ?? '',
+              temps: cols[tempsIndex]?.trim() ?? '',
+              type: cols[typeIndex]?.trim() ?? '',
+              principe: cols[principeIndex]?.trim() ?? '',
+              prix: cols[prixIndex]?.trim() ?? '',
+              interet: cols[interetIndex]?.trim() ?? '',
+              image: imageMap.get(normalizeFileName(nom)) ?? '',
+              nouveaute: isSameQuarter(dateAchat, new Date())
+            };
+          })
+          .filter(game => game.nom)
+          .sort((a, b) => Number(b.nouveaute) - Number(a.nouveaute));
+
+        renderGamesCarousel(container, games);
+      } catch (error) {
+        container.textContent = 'La liste des jeux est momentanément indisponible.';
+      }
+    }
+
+    // Même trimestre calendaire (janv-mars, avr-juin, juil-sept, oct-déc) et même année
+    function isSameQuarter(date, reference) {
+      if (!date) return false;
+      const quarter = d => Math.floor(d.getMonth() / 3);
+      return date.getFullYear() === reference.getFullYear() && quarter(date) === quarter(reference);
+    }
+
+    function renderGamesCarousel(container, games) {
+      if (games.length === 0) {
+        container.textContent = 'Aucun jeu à afficher pour le moment.';
+        return;
+      }
+
+      const carousel = document.createElement('div');
+      carousel.className = 'carousel';
+      carousel.setAttribute('role', 'region');
+      carousel.setAttribute('aria-roledescription', 'carrousel');
+      carousel.setAttribute('aria-label', 'Nos jeux');
+
+      const viewport = document.createElement('div');
+      viewport.className = 'carousel-viewport';
+
+      const track = document.createElement('ul');
+      track.className = 'carousel-track';
+
+      games.forEach(game => {
+        const slide = document.createElement('li');
+        slide.className = 'carousel-slide';
+        if (game.nouveaute) slide.classList.add('carousel-slide--nouveaute');
+        slide.setAttribute('aria-roledescription', 'diapositive');
+
+        if (game.image) {
+          const img = document.createElement('img');
+          img.src = game.image;
+          img.alt = `Illustration du jeu ${game.nom}`;
+          img.loading = 'lazy';
+          slide.appendChild(img);
+        }
+
+        const info = document.createElement('div');
+        info.className = 'carousel-info';
+
+        const title = document.createElement('h3');
+        title.textContent = game.nom;
+        info.appendChild(title);
+
+        const badges = document.createElement('p');
+        badges.className = 'carousel-badges';
+        [
+          game.nouveaute && 'Nouveauté',
+          game.age && `${game.age}`,
+          game.joueurs && `${game.joueurs} joueurs`,
+          game.temps && `${game.temps}`,
+          game.type
+        ].filter(Boolean).forEach(text => {
+          const badge = document.createElement('span');
+          badge.textContent = text;
+          if (text === 'Nouveauté') badge.classList.add('carousel-badge--nouveaute');
+          badges.appendChild(badge);
+        });
+        info.appendChild(badges);
+
+        if (game.principe) {
+          const description = document.createElement('p');
+          description.className = 'carousel-description';
+          description.textContent = game.principe;
+          info.appendChild(description);
+        }
+
+        if (game.prix) {
+          const prix = document.createElement('p');
+          prix.className = 'carousel-prix';
+          prix.textContent = `Prix / Distinctions : ${game.prix}`;
+          info.appendChild(prix);
+        }
+
+        if (game.interet) {
+          const interet = document.createElement('p');
+          interet.className = 'carousel-interet';
+          interet.textContent = `Intérêt pour l'association : ${game.interet}`;
+          info.appendChild(interet);
+        }
+
+        slide.appendChild(info);
+        track.appendChild(slide);
+      });
+
+      viewport.appendChild(track);
+
+      const prevButton = document.createElement('button');
+      prevButton.type = 'button';
+      prevButton.className = 'carousel-prev';
+      prevButton.setAttribute('aria-label', 'Jeu précédent');
+      prevButton.textContent = '‹';
+
+      const nextButton = document.createElement('button');
+      nextButton.type = 'button';
+      nextButton.className = 'carousel-next';
+      nextButton.setAttribute('aria-label', 'Jeu suivant');
+      nextButton.textContent = '›';
+
+      const status = document.createElement('p');
+      status.className = 'carousel-status';
+      status.setAttribute('aria-live', 'polite');
+
+      let currentIndex = 0;
+      const slides = Array.from(track.children);
+
+      const updateCarousel = () => {
+        track.style.transform = `translateX(-${currentIndex * 100}%)`;
+        status.textContent = `${currentIndex + 1} / ${slides.length}`;
+        slides.forEach((slide, index) => slide.setAttribute('aria-hidden', String(index !== currentIndex)));
+      };
+
+      prevButton.addEventListener('click', () => {
+        currentIndex = (currentIndex - 1 + slides.length) % slides.length;
+        updateCarousel();
+      });
+
+      nextButton.addEventListener('click', () => {
+        currentIndex = (currentIndex + 1) % slides.length;
+        updateCarousel();
+      });
+
+      carousel.append(prevButton, viewport, nextButton);
+      container.replaceChildren(carousel, status);
+
+      updateCarousel();
+    }
+
+    function capitalize(text) {
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
+    const PLANNING_CATEGORY_CLASSES = {
+      sortie: 'planning-event--sortie',
+      provisoire: 'planning-event--provisoire',
+      administratif: 'planning-event--administratif',
+      autre: 'planning-event--autre'
+    };
+
+    // Vide ou non reconnue => pas de classe, garde la bordure verte par défaut
+    function getCategoryClass(categorie) {
+      const key = getCategoryKey(categorie);
+
+      return PLANNING_CATEGORY_CLASSES[key] ?? null;
+    }
+
+    function getCategoryKey(categorie) {
+      const key = categorie
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+
+      return PLANNING_CATEGORY_CLASSES[key] ? key : 'animation';
+    }
+
+    // Séparateur visuel hors des liens, pour ne pas l'inclure dans leur zone cliquable
+    function createPlanningSeparator() {
+      const separator = document.createElement('span');
+      separator.className = 'planning-separator';
+      separator.textContent = '·';
+      separator.setAttribute('aria-hidden', 'true');
+      return separator;
+    }
+
+    // Rend le texte tel quel (retours à la ligne gérés en CSS) en transformant les URLs en liens
+    function renderTextWithLinks(container, text) {
+      const urlPattern = /(https?:\/\/[^\s]+)/g;
+      let lastIndex = 0;
+      let match;
+
+      while ((match = urlPattern.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+          container.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+        }
+
+        const link = document.createElement('a');
+        link.href = match[0];
+        link.textContent = match[0];
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        container.appendChild(link);
+
+        lastIndex = match.index + match[0].length;
+      }
+
+      if (lastIndex < text.length) {
+        container.appendChild(document.createTextNode(text.slice(lastIndex)));
+      }
+    }
+
+    const DEFAULT_DURATION_MINUTES = 120;
+
+    // Format attendu : "20h30" ou "20h"
+    function parseFrenchTime(value) {
+      if (!value) return null;
+
+      const match = value.trim().match(/^(\d{1,2})h(\d{2})?$/i);
+      if (!match) return null;
+
+      const hours = Number(match[1]);
+      const minutes = match[2] ? Number(match[2]) : 0;
+
+      return hours <= 23 && minutes <= 59 ? { hours, minutes } : null;
+    }
+
+    // Format attendu : "4h" ou "1h30"
+    function parseDurationMinutes(value) {
+      const time = parseFrenchTime(value);
+      return time ? time.hours * 60 + time.minutes : null;
+    }
+
+    function pad(number) {
+      return String(number).padStart(2, '0');
+    }
+
+    function toCalendarDateOnly(date) {
+      return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;
+    }
+
+    function toCalendarDateTime(date) {
+      return `${toCalendarDateOnly(date)}T${pad(date.getHours())}${pad(date.getMinutes())}00`;
+    }
+
+    // Sans heure valide, l'événement est créé en journée entière
+    function getEventDateTimes(event) {
+      const time = parseFrenchTime(event.heure);
+
+      if (!time) {
+        const start = new Date(event.date);
+        const end = new Date(start);
+        end.setDate(end.getDate() + 1);
+        return { start, end, allDay: true };
+      }
+
+      const start = new Date(event.date);
+      start.setHours(time.hours, time.minutes, 0, 0);
+
+      const durationMinutes = parseDurationMinutes(event.duree) ?? DEFAULT_DURATION_MINUTES;
+      const end = new Date(start.getTime() + durationMinutes * 60000);
+
+      return { start, end, allDay: false };
+    }
+
+    function buildGoogleCalendarUrl(event) {
+      const { start, end, allDay } = getEventDateTimes(event);
+
+      const params = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: event.activite
+      });
+
+      if (allDay) {
+        params.set('dates', `${toCalendarDateOnly(start)}/${toCalendarDateOnly(end)}`);
+      } else {
+        params.set('dates', `${toCalendarDateTime(start)}/${toCalendarDateTime(end)}`);
+        params.set('ctz', 'Europe/Paris');
+      }
+
+      if (event.lieu) params.set('location', event.lieu);
+
+      return `https://www.google.com/calendar/render?${params.toString()}`;
+    }
+
+    // Analyseur CSV minimal gérant les champs entre guillemets
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+
+        if (inQuotes) {
+          if (char === '"') {
+            if (text[i + 1] === '"') { field += '"'; i++; }
+            else inQuotes = false;
+          } else field += char;
+        } else if (char === '"') {
+          inQuotes = true;
+        } else if (char === ',') {
+          row.push(field);
+          field = '';
+        } else if (char === '\n' || char === '\r') {
+          if (char === '\r' && text[i + 1] === '\n') i++;
+          row.push(field);
+          field = '';
+          if (row.some(cell => cell !== '')) rows.push(row);
+          row = [];
+        } else {
+          field += char;
+        }
+      }
+
+      if (field || row.length) {
+        row.push(field);
+        rows.push(row);
+      }
+
+      return rows;
+    }
+
+    function parseFrenchDate(value) {
+      if (!value) return null;
+
+      const match = value.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+      if (!match) return null;
+
+      const [, day, month, year] = match;
+      const fullYear = year.length === 2 ? `20${year}` : year;
+      const date = new Date(Number(fullYear), Number(month) - 1, Number(day));
+
+      return Number.isNaN(date.getTime()) ? null : date;
+    }
+    </script>
+  </head>
+  <body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+  <!-- HEADER -->
+  <header>
+    <div class="header-content">   
+        <button id="themeToggle" class="theme-toggle" aria-label="Toggle between light and dark mode">
+          <svg id="themeIcon" role="img" aria-label="Theme icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path class="sun-icon" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M12 8a4 4 0 100 8 4 4 0 000-8z" style="display: none;" />         
+            <path class="moon-icon" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <span id="themeText">Dark mode</span>
+        </button>
+    </div>
+  </header>
+
+    <main  id="main-content">
+      <section class="hero">
+      <img class="association-logo" src="/JeuxVaux/img/logocontour.png" alt="Logo de l’association Jeux Vaux">
+      <h1>ASSOCIATION JEUX VAUX</h1>
+    </section>
+      <section class="section">
+        <div class="container">
+          <div class="row">
+            <div class="col">
+              <div class="card">
+                <p>Ce site est maintenant indisponible !</p>
+
+
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+  <footer>
+    <section class="footer-legal" aria-labelledby="legal-title">
+      <div class="card">
+      <h2 id="legal-title">Mentions légales</h2>
+      <h3>Éditeur du site</h3>
+      <p>Ce site est édité par <a href="https://syntoralis.eu">Syntoralis</a> pour l’association Jeux Vaux, association à but non lucratif régie par la loi du 1er juillet 1901.</p>
+      <ul>
+        <li>Siège social : 218 rue du Général de Gaulle, 78740 Vaux-sur-Seine</li>
+        <li>RNA : W781010560</li>
+        <li>SIRET : 990 316 887 00019</li>
+        <li>E-mail : <a href="mailto:asso.jeuxvaux@gmail.com">asso.jeuxvaux@gmail.com</a></li>
+      </ul>
+      <p>Le responsable de la publication est le représentant légal de Syntoralis EURL.</p>
+      <h3>Hébergement</h3>
+      <p>Le site est hébergé et publié via <a href="https://pages.github.com/">GitHub Pages</a>, un service de <a href="https://github.com/">GitHub, Inc.</a></p>
+      <h3>Propriété intellectuelle</h3>
+      <p>Sauf mention contraire, les textes, images et éléments présents sur ce site sont la propriété de l’association Jeux Vaux. Toute reproduction ou réutilisation nécessite son autorisation préalable.</p>
+      <h3>Données personnelles</h3>
+      <p>Les informations transmises par e-mail sont utilisées uniquement pour répondre aux demandes adressées à l’association. Elles ne sont pas cédées à des tiers à des fins commerciales.</p>
+      <p>Pour exercer vos droits d’accès, de rectification ou de suppression, contactez l’association à l’adresse <a href="mailto:asso.jeuxvaux@gmail.com">asso.jeuxvaux@gmail.com</a>.</p>
+      <h3>Conditions Générales d’Utilisation (CGU)</h3>
+
+      <article>
+        <h4>Article 1 : Objet</h4>
+        <p>Les présentes Conditions Générales d’Utilisation (CGU) ont pour objet de définir les modalités de mise à disposition des services du site « Jeux Vaux » et d’établir les droits et obligations des utilisateurs. L’accès au site implique l’acceptation sans réserve des présentes CGU.</p>
+      </article>
+
+      <article>
+        <h4>Article 2 : Accès au site</h4>
+        <p>Le site est accessible gratuitement en tout lieu à tout utilisateur disposant d’un accès à Internet. Tous les frais supportés par l’utilisateur pour accéder au service (matériel informatique, logiciels, connexion Internet, etc.) sont à sa charge. L’éditeur se réserve le droit de suspendre l’accès au site pour des raisons de maintenance ou en cas de force majeure, sans préavis.</p>
+      </article>
+
+      <article>
+        <h4>Article 3 : Contenu du site</h4>
+        <p>Le site de l’association Jeux Vaux a pour vocation de promouvoir les jeux de société, d’organiser des événements locaux et de partager des ressources ludiques. L’association s’efforce de fournir des informations aussi précises que possible. Toutefois, elle ne peut garantir l’exactitude, la complétude ou l’actualité des informations diffusées.</p>
+      </article>
+
+      <article>
+        <h4>Article 4 : Propriété intellectuelle</h4>
+        <p>Tous les éléments du site (textes, images, logos, vidéos, logiciels) sont la propriété exclusive de l’association Jeux Vaux ou de ses partenaires. Toute reproduction, représentation, modification, publication ou adaptation de tout ou partie des éléments du site, quel que soit le moyen ou le procédé utilisé, est interdite sans autorisation écrite préalable.</p>
+      </article>
+
+      <article>
+        <h4>Article 5 : Responsabilités</h4>
+        <ul>
+          <li><strong>Responsabilité de l’éditeur :</strong> la responsabilité de l’association ne saurait être engagée en cas de dysfonctionnement du réseau, du serveur ou de force majeure.</li>
+          <li><strong>Responsabilité de l’utilisateur :</strong> l’utilisateur s’engage à utiliser le site dans un cadre strictement personnel et à ne pas l’utiliser à des fins commerciales ou illicites. Il est seul responsable des données qu’il transmet via le site (formulaires, commentaires, etc.).</li>
+        </ul>
+      </article>
+
+      <article>
+        <h4>Article 6 : Liens hypertextes</h4>
+        <p>Le site peut contenir des liens hypertextes vers d’autres sites présents sur le réseau Internet. L’association Jeux Vaux ne peut être tenue responsable de la disponibilité, du contenu ou de la politique de confidentialité de ces sites tiers.</p>
+      </article>
+
+      <article>
+        <h4>Article 7 : Droit applicable et juridiction</h4>
+        <p>Les présentes CGU sont soumises au droit français. En cas de litige, et à défaut de résolution amiable, compétence est attribuée aux tribunaux compétents du lieu du siège social de l’association.</p>
+      </article>
+
+    </div>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; width: 100%; max-width: 800px; margin: 1rem auto 0; gap: 1rem;">
+      <div style="flex: 1 1 100px; text-align: center; max-width: 100px;">
+        <a href="https://www.monetico-online-asso.com/jeuxvaux/dons" target="_blank">Faire un don</a>
+      </div>
+      <div style="flex: 1 1 100px; text-align: center; max-width: 100px;">
+        <a href="https://bff.ecoindex.fr/redirect/?url=https://syntoralis.github.io/JeuxVaux" target="_blank">
+            <img src="https://bff.ecoindex.fr/badge/?url=https://syntoralis.eu" alt="Ecoindex Badge" />
+        </a>    
+      </div>
+    </div>
+    <script src="https://syntoralis.eu/script.js" defer></script>
+  </footer>
+  </body>
+</html>
